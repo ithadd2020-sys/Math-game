@@ -1,0 +1,192 @@
+<!DOCTYPE html><html lang="ar" dir="rtl">
+<head>
+<meta charset="UTF-8">
+<title>أبطال الجمع</title><style>
+body {
+    font-family: Arial;
+    text-align: center;
+    background: linear-gradient(to bottom, #a8e6ff, #ffffff);
+}
+.container {
+    background: white;
+    padding: 20px;
+    margin: 20px auto;
+    width: 90%;
+    max-width: 500px;
+    border-radius: 20px;
+    box-shadow: 0 0 15px gray;
+}
+button {
+    padding: 12px;
+    margin: 6px;
+    font-size: 18px;
+    border-radius: 12px;
+    border: none;
+    cursor: pointer;
+}
+.hidden { display: none; }
+</style></head><body><div class="container" id="start">
+<h2>🏫 مدرسة اليقين النموذجية الخاصة</h2>
+<h3>👩‍🏫 المعلمة: دعد الصوص</h3>
+<h2>💡 اختبار أبطال الجمع</h2><input type="text" id="studentName" placeholder="اكتب اسمك"><br><br>
+
+<button onclick="startQuiz('easy')">🟢 سهل</button>
+<button onclick="startQuiz('medium')">🟡 متوسط</button>
+<button onclick="startQuiz('hard')">🔴 صعب</button>
+
+<br><br>
+<button onclick="teacherPanel()">📊 لوحة المعلمة</button>
+
+</div><div class="container hidden" id="quiz">
+<h2 id="qText"></h2>
+<div id="answers"></div>
+<h3 id="feedback"></h3>
+<h4 id="progress"></h4>
+</div><div class="container hidden" id="result"></div>
+<div class="container hidden" id="teacher"></div><audio id="correctSound" src="https://www.soundjay.com/buttons/sounds/button-3.mp3"></audio>
+<audio id="wrongSound" src="https://www.soundjay.com/buttons/sounds/button-10.mp3"></audio>
+
+<script>
+let questions = [];
+let index = 0;
+let score = 0;
+let studentName = "";
+
+function generateQuestions(level){
+    questions = [];
+    for(let i=0;i<20;i++){
+        let a,b;
+        do{
+            if(level==='easy'){
+                a = Math.floor(Math.random()*5)+1;
+                b = Math.floor(Math.random()*5)+1;
+            } else if(level==='medium'){
+                a = Math.floor(Math.random()*10)+1;
+                b = Math.floor(Math.random()*8)+1;
+            } else {
+                a = Math.floor(Math.random()*10)+5;
+                b = Math.floor(Math.random()*8)+5;
+            }
+        } while(a + b > 18);
+
+        let correct = a + b;
+        let options = [correct, correct+1, correct-1];
+        options.sort(()=>Math.random()-0.5);
+
+        questions.push({q:`${a} + ${b} = ؟`, correct, options});
+    }
+}
+
+function startQuiz(level){
+    studentName = document.getElementById("studentName").value;
+    if(studentName===""){ alert("اكتب اسمك أولاً"); return; }
+
+    generateQuestions(level);
+
+    document.getElementById("start").classList.add("hidden");
+    document.getElementById("quiz").classList.remove("hidden");
+
+    index = 0;
+    score = 0;
+
+    showQuestion();
+}
+
+function showQuestion(){
+    let q = questions[index];
+    document.getElementById("qText").innerText = q.q;
+    document.getElementById("feedback").innerText = "";
+
+    let answersDiv = document.getElementById("answers");
+    answersDiv.innerHTML = "";
+
+    q.options.forEach(opt=>{
+        let btn = document.createElement("button");
+        btn.innerText = opt;
+        btn.onclick = ()=>checkAnswer(opt);
+        answersDiv.appendChild(btn);
+    });
+
+    document.getElementById("progress").innerText = `السؤال ${index+1} من 20`;
+}
+
+function checkAnswer(ans){
+    let correct = questions[index].correct;
+
+    if(ans === correct){
+        score++;
+        document.getElementById("correctSound").play();
+        document.getElementById("feedback").innerText = "🎉 ممتاز!";
+    } else {
+        document.getElementById("wrongSound").play();
+        document.getElementById("feedback").innerText = "❌ حاول مرة أخرى";
+    }
+
+    setTimeout(()=>{
+        index++;
+        if(index < questions.length){
+            showQuestion();
+        } else {
+            finish();
+        }
+    },800);
+}
+
+function finish(){
+    document.getElementById("quiz").classList.add("hidden");
+
+    let stars = "⭐";
+    if(score >= 18) stars = "⭐⭐⭐";
+    else if(score >= 12) stars = "⭐⭐";
+
+    saveResult();
+
+    let resultDiv = document.getElementById("result");
+    resultDiv.classList.remove("hidden");
+    resultDiv.innerHTML = `
+        <h2>${studentName}</h2>
+        <h3>النتيجة: ${score} / 20</h3>
+        <h2>${stars}</h2>
+        <button onclick="location.reload()">🔄 إعادة</button>
+    `;
+}
+
+function saveResult(){
+    let data = JSON.parse(localStorage.getItem("results") || "[]");
+    data.push({name: studentName, score: score});
+    localStorage.setItem("results", JSON.stringify(data));
+}
+
+function teacherPanel(){
+    let pass = prompt("ادخل كلمة السر:");
+    if(pass !== "123123"){
+        alert("❌ كلمة السر خاطئة");
+        return;
+    }
+
+    document.getElementById("start").classList.add("hidden");
+
+    let teacherDiv = document.getElementById("teacher");
+    teacherDiv.classList.remove("hidden");
+
+    let data = JSON.parse(localStorage.getItem("results") || "[]");
+
+    let html = "<h2>📊 نتائج الطلاب</h2>";
+
+    data.forEach(d=>{
+        html += `<p>👤 ${d.name} - ${d.score}/20</p>`;
+    });
+
+    html += `<br><button onclick="clearData()">🗑️ مسح النتائج</button>`;
+    html += `<br><button onclick="location.reload()">رجوع</button>`;
+
+    teacherDiv.innerHTML = html;
+}
+
+function clearData(){
+    localStorage.removeItem("results");
+    alert("تم المسح");
+    location.reload();
+}
+</script></body>
+</html>
